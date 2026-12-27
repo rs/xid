@@ -360,21 +360,28 @@ func (id ID) Value() (driver.Value, error) {
 func (id *ID) Scan(value interface{}) (err error) {
 	switch val := value.(type) {
 	case string:
-		return id.UnmarshalText([]byte(val))
+		return id.scanBytes([]byte(val))
 	case []byte:
-		// BYTEA / binary columns yield raw 12-byte IDs; text/varchar yield
-		// the base32 encoding. Accept both so Scan matches FromBytes/FromString.
-		if len(val) == rawLen {
-			copy(id[:], val)
-			return nil
-		}
-		return id.UnmarshalText(val)
+		return id.scanBytes(val)
 	case nil:
 		*id = nilID
 		return nil
 	default:
 		return fmt.Errorf("xid: scanning unsupported type: %T", value)
 	}
+}
+
+// scanBytes accepts both forms a column can yield: BYTEA / binary columns
+// give raw 12-byte IDs (as []byte, or as string from drivers that return
+// binary data that way), text/varchar give the base32 encoding. Accepting
+// both keeps Scan matching FromBytes/FromString; the lengths differ, so
+// the forms cannot be confused.
+func (id *ID) scanBytes(val []byte) error {
+	if len(val) == rawLen {
+		copy(id[:], val)
+		return nil
+	}
+	return id.UnmarshalText(val)
 }
 
 // IsNil returns true if this is a "nil" ID
