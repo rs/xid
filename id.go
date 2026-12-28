@@ -274,10 +274,13 @@ func (id *ID) UnmarshalText(text []byte) error {
 			return ErrInvalidID
 		}
 	}
-	if !decode(id, text) {
-		*id = nilID
+	// Decode into a temporary so a failed decode leaves the previous
+	// value untouched, like the length and character checks above.
+	var decoded ID
+	if !decode(&decoded, text) {
 		return ErrInvalidID
 	}
+	*id = decoded
 	return nil
 }
 

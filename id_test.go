@@ -207,6 +207,24 @@ func TestIDJSONUnmarshalingError(t *testing.T) {
 	}
 }
 
+func TestIDUnmarshalErrorPreservesPreviousValue(t *testing.T) {
+	valid, err := FromString("9m4e2mr0ui3e8a215n4g")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The last case has valid characters and length but fails the
+	// final-byte check inside decode.
+	for _, bad := range []string{"short", "9m4e2mr0ui3e8a215n4!", "9m4e2mr0ui3e8a215n4h"} {
+		id := valid
+		if err := id.UnmarshalText([]byte(bad)); err != ErrInvalidID {
+			t.Errorf("UnmarshalText(%q) err=%v, want %v", bad, err, ErrInvalidID)
+		}
+		if id != valid {
+			t.Errorf("UnmarshalText(%q) changed id to %v, want %v", bad, id, valid)
+		}
+	}
+}
+
 func TestIDDriverValue(t *testing.T) {
 	id := ID{0x4d, 0x88, 0xe1, 0x5b, 0x60, 0xf4, 0x86, 0xe4, 0x28, 0x41, 0x2d, 0xc9}
 	got, err := id.Value()
